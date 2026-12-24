@@ -574,3 +574,24 @@ test("media ingest is bounded, content-addressed and idempotent", async () => {
   expect((await send({ ...image, mime: "image/jpeg" }, crypto.randomUUID())).status).toBe(422);
   expect((await send({ ...image, dataBase64: "!!!!" }, crypto.randomUUID())).status).toBe(422);
 });
+
+test("Blog focus keyword reaches the draft, and omitting it later keeps the editor's value", async () => {
+  const withKeyword = async (revision: number, focus_keyword?: string) => {
+    const { payloadHash: _oldHash, ...body } = await envelope("blog", revision);
+    const unsigned = {
+      ...body,
+      renderedContent: {
+        ...body.renderedContent,
+        ...(focus_keyword === undefined ? {} : { focus_keyword }),
+      },
+    };
+    return { ...unsigned, payloadHash: await digest(canonical(unsigned)) };
+  };
+  const stored = () =>
+    sql.query("SELECT focus_keyword FROM blog_posts WHERE slug=?").get("marketing-blog");
+  expect((await ingest(await withKeyword(1, "kho Mỹ cho POD"))).status).toBe(201);
+  expect(stored()).toEqual({ focus_keyword: "kho Mỹ cho POD" });
+  expect((await ingest(await withKeyword(2))).status).toBe(200);
+  expect(stored()).toEqual({ focus_keyword: "kho Mỹ cho POD" });
+  expect((await ingest(await withKeyword(3, "x".repeat(201)))).status).toBeGreaterThanOrEqual(400);
+});

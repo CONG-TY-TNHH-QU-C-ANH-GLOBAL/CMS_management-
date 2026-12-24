@@ -90,7 +90,10 @@ export const hubPreviewBlogSchema = hubBlogTextSchema.extend({
 });
 
 // Older approved projections omit assets; supplied assets are part of approval.
-export const hubBlogSchema = hubPreviewBlogSchema;
+// focus_keyword is editorial-only, so the preview contract does not accept it.
+export const hubBlogSchema = hubPreviewBlogSchema.extend({
+  focus_keyword: nullable(200).optional(),
+});
 
 export const hubPreviewSchema = z
   .object({
